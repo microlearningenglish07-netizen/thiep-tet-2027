@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Tạo link thiệp tên học viên</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Charm:wght@700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#fff;color:#3a0a0f;font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:100vh}
+button,input,textarea{font:inherit}
+:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+@media(max-width:680px){body{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+form{background:#b40f1e;color:#fff3d6;padding:28px max(4vw,16px) 32px}
+h1{margin:0 0 8px;font:700 clamp(32px,4.4vw,46px)/1.15 Charm,cursive;color:#ffd776;text-wrap:balance}
+form p{margin:0 0 18px}
+label{display:block;margin:18px 0 6px;font-weight:600}
+label small{display:block;font-weight:400;font-size:14px}
+textarea,form input{width:100%;padding:10px 12px;border:0;border-radius:8px;background:#fff;color:#3a0a0f;font-size:16px;resize:vertical}
+</style>
+<form id="f">
+<h1>Thiệp riêng cho từng bạn</h1>
+<p>Mỗi tên có một link. Mở link đó, bìa và lời chúc sẽ hiện đúng tên bạn ấy.</p>
+<label for="names">Tên học viên <small>Mỗi dòng một tên, viết đúng cách bạn muốn gọi. Ba tên đang có là tên mẫu.</small></label>
+<textarea id="names" rows="8" spellcheck="false">Minh Anh
+Bảo Ngọc
+Hoàng Phúc</textarea>
+<label for="base">Link thiệp <small>Tự lấy theo địa chỉ web này, không cần sửa.</small></label>
+<input id="base" inputmode="url" autocomplete="off" value="https://claude.ai/artifact/QcUkhfbgxfE1LPZhL4DDWe">
+<label for="tpl">Lời nhắn gửi kèm <small>{tên} và {link} sẽ được thay tự động.</small></label>
+<textarea id="tpl" rows="5">Chào {tên}! Mình có một tấm thiệp nhỏ dành riêng cho bạn, bấm vào để mở và hái lộc đầu năm nhé 🧧
+{link}
+Chúc mừng năm mới 2027!</textarea>
+</form>
+
+<style>
+section{padding:28px max(4vw,16px) 32px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h2{margin:0;font-size:22px;line-height:1.3}
+section button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:#b40f1e;color:#fff;font-weight:600;cursor:pointer}
+section button.done{background:#ffd776;color:#5e050d}
+#all{background:#fff;color:#b40f1e;box-shadow:inset 0 0 0 2px #b40f1e}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #f0cfd0}
+li div{flex:1}li b{display:block;font-size:18px}
+li a{color:#a30c1b;font-size:14px;display:inline-block;padding:4px 0}
+#note{margin:14px 0 0;font-size:15px}
+#fb{display:none;margin-top:12px;border:2px solid #b40f1e}
+</style>
+<section>
+<header><h2 id="count">Danh sách link</h2><button id="all" type="button">Chép cả danh sách</button></header>
+<ul id="list"></ul>
+<p id="note" role="status">Bấm "Chép lời nhắn", rồi dán vào khung chat Zalo của đúng bạn đó.</p>
+<textarea id="fb" rows="6" aria-label="Nội dung để chép tay" readonly></textarea>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i),ids=['names','base','tpl'],KEY='thiep2027';
+if(location.protocol.startsWith('http'))$('base').value=new URL('./',location.href).href;
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const i of ids)if(typeof s[i]==='string')$(i).value=s[i]}catch(e){}
+const num={'\u0301':1,'\u0300':2,'\u0309':3,'\u0303':4,'\u0323':5,'\u0302':6,'\u031b':7,'\u0306':8};
+const code=n=>n.toLowerCase().replace(/[0-9]/g,'').replace(/đ/g,'d9').normalize('NFD').replace(/[\u0300-\u036f]/g,c=>num[c]||'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,90);
+const done=new Set();
+const people=()=>{const b=$('base').value.trim().split('#')[0];return $('names').value.split('\n').map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>x&&code(x)).map(n=>({n,u:b+'#gui-'+code(n)}))};
+const copy=async(t,msg)=>{try{await navigator.clipboard.writeText(t);$('fb').style.display='none';$('note').textContent=msg;return true}
+  catch(e){$('fb').style.display='block';$('fb').value=t;$('fb').focus();$('fb').select();$('note').textContent='Trình duyệt chặn nút chép. Bạn chép nội dung trong khung dưới đây nhé.';return false}};
+const draw=()=>{
+  const p=people();$('count').textContent=p.length?p.length+' link riêng':'Chưa có tên nào';$('all').hidden=!p.length;
+  $('list').replaceChildren(...p.map(({n,u})=>{
+    const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),a=document.createElement('a'),k=document.createElement('button');
+    b.textContent=n;a.textContent='Xem thử thiệp';if(/^https:\/\//.test(u))a.href=u;a.target='_blank';a.rel='noopener';a.setAttribute('aria-label','Xem thử thiệp của '+n);
+    const mark=()=>{const y=done.has(n);k.className=y?'done':'';k.textContent=y?'Đã chép':'Chép lời nhắn'};
+    k.type='button';mark();k.onclick=async()=>{const t=$('tpl').value.replace(/\{(tên|ten|link)\}/gi,(m,w)=>w.toLowerCase()==='link'?u:n);
+      if(await copy(t,'Đã chép lời nhắn cho '+n+'. Dán vào Zalo của bạn ấy nhé.')){done.add(n);mark()}};
+    d.append(b,a);li.append(d,k);return li}))};
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('f').addEventListener('input',()=>{draw();try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(ids.map(i=>[i,$(i).value]))))}catch(e){}});
+$('all').onclick=()=>copy(people().map(x=>x.n+'\t'+x.u).join('\n'),'Đã chép tên và link của cả danh sách, dán được vào Excel hoặc Google Sheets.');
+draw();
+}
+</script>
+</body></html>
