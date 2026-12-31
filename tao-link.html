@@ -59,13 +59,17 @@ li a{color:#a30c1b;font-size:14px;display:inline-block;padding:4px 0}
 
 <script>
 {
-const $=i=>document.getElementById(i),ids=['names','base','tpl'],KEY='thiep2027';
+const $=i=>document.getElementById(i),ids=['names','base','tpl'],KEY='thiep2027b';
 if(location.protocol.startsWith('http'))$('base').value=new URL('./',location.href).href;
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const i of ids)if(typeof s[i]==='string')$(i).value=s[i]}catch(e){}
-const num={'\u0301':1,'\u0300':2,'\u0309':3,'\u0303':4,'\u0323':5,'\u0302':6,'\u031b':7,'\u0306':8};
-const code=n=>n.toLowerCase().replace(/[0-9]/g,'').replace(/đ/g,'d9').normalize('NFD').replace(/[\u0300-\u036f]/g,c=>num[c]||'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,90);
+const V={a:'aáàảãạâấầẩẫậăắằẳẵặ',e:'eéèẻẽẹêếềểễệ',i:'iíìỉĩị',o:'oóòỏõọôốồổỗộơớờởỡợ',u:'uúùủũụưứừửữự',y:'yýỳỷỹỵ',d:'dđ'};
+const code=n=>{let x=0n;const L=[...n.toLowerCase().normalize('NFC')].map(c=>{for(const b in V){const i=V[b].indexOf(c);if(i>=0)return[b,i]}
+    const z=c.normalize('NFD')[0];return[/[a-z]/.test(z)?z:' ',0]});
+  const w=L.map(q=>q[0]).join('').trim().replace(/ +/g,'-').slice(0,80);
+  for(const[b,i]of L.reverse())if(V[b])x=x*BigInt(V[b].length)+BigInt(i);
+  return w&&w+(x?'.'+x.toString(36):'')};
 const done=new Set();
-const people=()=>{const b=$('base').value.trim().split('#')[0];return $('names').value.split('\n').map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>x&&code(x)).map(n=>({n,u:b+'#gui-'+code(n)}))};
+const people=()=>{const b=$('base').value.trim().split('#')[0];return $('names').value.split('\n').map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>x&&code(x)).map(n=>({n,u:b+'#'+code(n)}))};
 const copy=async(t,msg)=>{try{await navigator.clipboard.writeText(t);$('fb').style.display='none';$('note').textContent=msg;return true}
   catch(e){$('fb').style.display='block';$('fb').value=t;$('fb').focus();$('fb').select();$('note').textContent='Trình duyệt chặn nút chép. Bạn chép nội dung trong khung dưới đây nhé.';return false}};
 const draw=()=>{
