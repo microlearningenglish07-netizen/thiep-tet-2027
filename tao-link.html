@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color-scheme:light;background:#fff;color:#3a0a0f;font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:100vh}
-button,input,textarea{font:inherit}
+button,input,textarea,select{font:inherit}
 :focus-visible{outline:3px solid #ffb020;outline-offset:2px}
 @media(max-width:680px){body{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -19,12 +19,14 @@ h1{margin:0 0 8px;font:700 clamp(32px,4.4vw,46px)/1.15 Charm,cursive;color:#ffd7
 form p{margin:0 0 18px}
 label{display:block;margin:18px 0 6px;font-weight:600}
 label small{display:block;font-weight:400;font-size:14px}
-textarea,form input{width:100%;padding:10px 12px;border:0;border-radius:8px;background:#fff;color:#3a0a0f;font-size:16px;resize:vertical}
+textarea,form input,select{width:100%;padding:10px 12px;border:0;border-radius:8px;background:#fff;color:#3a0a0f;font-size:16px;resize:vertical}
 </style>
 <form id="f">
 <h1>Thiệp riêng cho từng bạn</h1>
 <p>Mỗi tên có một link. Mở link đó, bìa và lời chúc sẽ hiện đúng tên bạn ấy.</p>
-<label for="names">Tên học viên <small>Mỗi dòng một tên, viết đúng cách bạn muốn gọi. Ba tên đang có là tên mẫu.</small></label>
+<label for="kind">Gửi cho ai</label>
+<select id="kind"><option value="hv">Học viên</option><option value="bb">Bạn bè thân iu</option></select>
+<label for="names">Tên người nhận <small>Mỗi dòng một tên, viết đúng cách bạn muốn gọi. Ba tên đang có là tên mẫu.</small></label>
 <textarea id="names" rows="8" spellcheck="false">Minh Anh
 Bảo Ngọc
 Hoàng Phúc</textarea>
@@ -59,16 +61,19 @@ li a{color:#a30c1b;font-size:14px;display:inline-block;padding:4px 0}
 
 <script>
 {
-const $=i=>document.getElementById(i),ids=['names','base','tpl'],KEY='thiep2027b';
+const $=i=>document.getElementById(i),ids=['kind','names','base','tpl'],KEY='thiep2027c';
 if(location.protocol.startsWith('http'))$('base').value=new URL('./',location.href).href;
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const i of ids)if(typeof s[i]==='string')$(i).value=s[i]}catch(e){}
+const HOME=$('base').value,TPL={hv:$('tpl').value,bb:'{tên} ơi! Mình có tấm thiệp nhỏ gửi bạn nè, chạm vào để mở rồi hái lộc đầu năm nha 🧧\n{link}\nChúc mừng năm mới 2027!'};
+const setKind=()=>{$('base').value=HOME+($('kind').value==='bb'?'ban-be/':'');$('tpl').value=TPL[$('kind').value];done.clear()};
+const done=new Set();
+try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('thiep2027b')||'{}');for(const i of ids)if(typeof s[i]==='string')$(i).value=s[i]}catch(e){}
+if(location.hash==='#ban-be'&&$('kind').value!=='bb'){$('kind').value='bb';setKind()}
 const V={a:'aáàảãạâấầẩẫậăắằẳẵặ',e:'eéèẻẽẹêếềểễệ',i:'iíìỉĩị',o:'oóòỏõọôốồổỗộơớờởỡợ',u:'uúùủũụưứừửữự',y:'yýỳỷỹỵ',d:'dđ'};
 const code=n=>{let x=0n;const L=[...n.toLowerCase().normalize('NFC')].map(c=>{for(const b in V){const i=V[b].indexOf(c);if(i>=0)return[b,i]}
     const z=c.normalize('NFD')[0];return[/[a-z]/.test(z)?z:' ',0]});
   const w=L.map(q=>q[0]).join('').trim().replace(/ +/g,'-').slice(0,80);
   for(const[b,i]of L.reverse())if(V[b])x=x*BigInt(V[b].length)+BigInt(i);
   return w&&w+(x?'.'+x.toString(36):'')};
-const done=new Set();
 const people=()=>{const b=$('base').value.trim().split('#')[0];return $('names').value.split('\n').map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>x&&code(x)).map(n=>({n,u:b+'#'+code(n)}))};
 const copy=async(t,msg)=>{try{await navigator.clipboard.writeText(t);$('fb').style.display='none';$('note').textContent=msg;return true}
   catch(e){$('fb').style.display='block';$('fb').value=t;$('fb').focus();$('fb').select();$('note').textContent='Trình duyệt chặn nút chép. Bạn chép nội dung trong khung dưới đây nhé.';return false}};
@@ -81,9 +86,11 @@ const draw=()=>{
     k.type='button';mark();k.onclick=async()=>{const t=$('tpl').value.replace(/\{(tên|ten|link)\}/gi,(m,w)=>w.toLowerCase()==='link'?u:n);
       if(await copy(t,'Đã chép lời nhắn cho '+n+'. Dán vào Zalo của bạn ấy nhé.')){done.add(n);mark()}};
     d.append(b,a);li.append(d,k);return li}))};
+$('kind').addEventListener('change',setKind);
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('f').addEventListener('input',()=>{draw();try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(ids.map(i=>[i,$(i).value]))))}catch(e){}});
 $('all').onclick=()=>copy(people().map(x=>x.n+'\t'+x.u).join('\n'),'Đã chép tên và link của cả danh sách, dán được vào Excel hoặc Google Sheets.');
+$('kind').addEventListener('change',()=>$('f').dispatchEvent(new Event('input')));
 draw();
 }
 </script>
